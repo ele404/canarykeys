@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# file esca: contengono una chiave vera dell'account, vanno solo nel posto scelto
+/decoy*
+/credentials
+/*.env
+/*.json
+
+# pacchetto della Lambda: si rigenera con python -m canarykeys build-lambda
+lambda.zip
+
+# Terraform: lo stato contiene ARN e indirizzi email, le tfvars i valori reali
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+*.tfvars
+!*.tfvars.example
+crash.log
+*_override.tf
+override.tf
+
+# editor / sistema
+.vscode/
+.idea/
+.DS_Store

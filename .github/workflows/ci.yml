@@ -1,0 +1,80 @@
+# CI: test su una versione vecchia e una recente di Python (con l'emulatore moto), lint
+# degli errori veri, formato e validazione del Terraform, ricerca di segreti.
+# Nessuna credenziale AWS: niente plan ne' apply.
+# Le action sono fissate allo SHA del commit; Dependabot propone gli aggiornamenti.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # immagini ufficiali di Python: ci sono anche le versioni che setup-python non ha piu'
+    container: python:${{ matrix.python-version }}-slim
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        run: python -m unittest discover -v
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.13"
+      - run: pip install ruff
+      - name: Lint (syntax errors and undefined names only)
+        run: ruff check --select E9,F .
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
+        with:
+          terraform_wrapper: false
+      - name: Format check
+        run: terraform -chdir=terraform fmt -check -recursive
+      # ogni cartella va inizializzata a parte; validate non legge lambda.zip
+      - name: Validate modules and example
+        run: |
+          set -e
+          for dir in modules/alerts modules/forwarder examples/complete; do
+            echo "== $dir =="
+            terraform -chdir="terraform/$dir" init -backend=false -input=false
+            terraform -chdir="terraform/$dir" validate
+          done
+
+  secrets:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # sulle PR gitleaks-action legge l'elenco dei commit via API
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8  # v5.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
