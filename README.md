@@ -48,13 +48,14 @@ pip install -r requirements.txt
 
    ```
    cd ../../..
-   python -m canarykeys create jenkins-backup --planted-in "jenkins01: /var/lib/jenkins/.aws/credentials" --out decoy-credentials
+   mkdir -m 700 ~/canary      # outside this checkout: the file holds a real key
+   python -m canarykeys create jenkins-backup --planted-in "jenkins01: /var/lib/jenkins/.aws/credentials" --out ~/canary/decoy-credentials
    ```
 
 3. Put the file in place, then test the whole chain once:
 
    ```
-   AWS_SHARED_CREDENTIALS_FILE=decoy-credentials aws sts get-caller-identity --region us-east-1
+   AWS_SHARED_CREDENTIALS_FILE=~/canary/decoy-credentials aws sts get-caller-identity --region us-east-1
    ```
 
    Run it in a shell with no other AWS credentials in the environment (`AWS_ACCESS_KEY_ID`, `AWS_PROFILE`), or the CLI uses those instead. The call works, because `GetCallerIdentity` needs no permissions and an explicit deny does not block it, and the email arrives, usually within a few minutes. Then delete the local copy of the decoy.
@@ -72,9 +73,9 @@ pip install -r requirements.txt
 ## Example
 
 ```
-$ python -m canarykeys create jenkins-backup --planted-in "jenkins01: /var/lib/jenkins/.aws/credentials" --out decoy-credentials
+$ python -m canarykeys create jenkins-backup --planted-in "jenkins01: /var/lib/jenkins/.aws/credentials" --out ~/canary/decoy-credentials
 Created arn:aws:iam::123456789012:user/automation/jenkins-backup
-Access key AKIAIOSFODNN7EXAMPLE written to decoy-credentials (credentials, mode 600).
+Access key AKIAIOSFODNN7EXAMPLE written to /home/me/canary/decoy-credentials (credentials, mode 600).
 Test the alert once it is planted: use the key for 'aws sts get-caller-identity' and wait for the email.
 
 $ python -m canarykeys list

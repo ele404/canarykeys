@@ -110,6 +110,17 @@ class ManageTests(unittest.TestCase):
         self.assertEqual(policy["Statement"][0]["Action"], "*")
         self.assertEqual(self.iam.list_attached_user_policies(UserName="jenkins-backup")["AttachedPolicies"], [])
 
+    def test_warns_when_the_decoy_lands_in_a_git_checkout(self):
+        inside = os.path.join(self.tmp, "repo", "sub")
+        os.makedirs(inside)
+        os.mkdir(os.path.join(self.tmp, "repo", ".git"))
+        code, _out, err = self.run_main(["create", "one", "--planted-in", "x", "--out", os.path.join(inside, "d")])
+        self.assertEqual(code, 0)
+        self.assertIn("inside the Git repository", err)
+        code, _out, err = self.run_main(["create", "two", "--planted-in", "x", "--out", os.path.join(self.tmp, "d")])
+        self.assertEqual(code, 0)
+        self.assertNotIn("Git repository", err)
+
     def test_create_validation(self):
         for name, path, planted in [("bad name", "/automation/", "x"), ("ok", "/", "x"),
                                     ("ok", "automation", "x"), ("ok", "/automation/", "  ")]:

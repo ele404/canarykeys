@@ -77,6 +77,15 @@ def write_secret_file(path, content, force):
         handle.write(content)
 
 
+def git_checkout_of(path):
+    """La cartella del repo git in cui finirebbe path, o None. Non e' un divieto: un .env in un
+    vecchio repo privato e' un posto sensato per un'esca, ma va scelto, non capitare."""
+    for folder in Path(path).resolve().parents:
+        if (folder / ".git").exists():
+            return folder
+    return None
+
+
 def iam_client(profile):
     import boto3
     return boto3.Session(profile_name=profile).client("iam")
@@ -157,6 +166,10 @@ def _create(args, iam, manage, out, err):
             print(f"Error: cannot write {args.out}: {exc.strerror or exc}. The canary was removed.", file=err)
             return 2
         print(f"Created {arn}\nAccess key {key_id} written to {args.out} ({args.format}, mode 600).", file=out)
+        checkout = git_checkout_of(args.out)
+        if checkout:
+            print(f"Warning: {args.out} is inside the Git repository {checkout} and holds a real key: "
+                  "do not commit it unless that repository is where you want to plant it.", file=err)
     else:
         print("# The secret below is shown only once. Paste it where it goes, then clear your terminal.",
               file=err)

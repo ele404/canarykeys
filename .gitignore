@@ -5,10 +5,13 @@ __pycache__/
 venv/
 
 # file esca: contengono una chiave vera dell'account, vanno solo nel posto scelto
-/decoy*
-/credentials
-/*.env
-/*.json
+# (in qualunque cartella: la prima versione guardava solo nella radice)
+decoy*
+!/canarykeys/decoys.py
+credentials
+/private/
+*.env
+*.json
 
 # pacchetto della Lambda: si rigenera con python -m canarykeys build-lambda
 lambda.zip
