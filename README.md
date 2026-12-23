@@ -124,6 +124,14 @@ Not in public repositories: scanners try every key pushed to GitHub within minut
 
 Close to zero. EventBridge rules on AWS service events, the Lambda and SNS email fit in the free tiers for this volume. The first trail that logs management events is free; you pay a few cents a month to store its log files in S3 (kept 90 days by default). A second trail with management events is billed per event, which is why `create_trail` exists. The trail bucket uses S3-managed encryption instead of a KMS key for the same reason.
 
+## Taking it down
+
+1. `python -m canarykeys list`, then `python -m canarykeys delete NAME` for each canary: the key stops existing, so a forgotten copy of the decoy is harmless.
+2. Remove the decoy files from where you planted them.
+3. `terraform destroy` in `terraform/examples/complete` (topic, Lambda, rules and, if this configuration created it, the trail).
+
+In this order, a decoy used while you are removing things still raises an alert.
+
 ## Tests
 
 ```
